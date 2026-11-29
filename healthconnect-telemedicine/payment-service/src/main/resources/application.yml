@@ -1,0 +1,35 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: payment-service
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/healthconnect_payment?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:Hasini@2007Sai}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+# Razorpay TEST mode keys (https://dashboard.razorpay.com -> Settings -> API Keys, "Test Mode").
+# Leave both empty to run in SIMULATION mode (no real gateway, ideal for demos).
+razorpay:
+  key-id: ${RAZORPAY_KEY_ID:}
+  key-secret: ${RAZORPAY_KEY_SECRET:}
+  currency: INR
+
+# Same secret must be used by the gateway and all services
+jwt:
+  secret: ${JWT_SECRET:healthconnect-demo-secret-key-please-change-1234567890}
+  expiration-ms: 86400000

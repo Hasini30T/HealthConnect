@@ -1,0 +1,38 @@
+server:
+  port: 8086
+
+spring:
+  application:
+    name: video-consultation-service
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/healthconnect_video?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:Hasini@2007Sai}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+# Video calls run on Jitsi Meet. The public server meet.jit.si needs no account.
+# To use your own / a self-hosted Jitsi server set JITSI_DOMAIN (e.g. jitsi.mycollege.edu).
+jitsi:
+  domain: ${JITSI_DOMAIN:meet.jit.si}
+
+# true  -> a consultation can only be created / started / joined after the appointment is paid (Payment Service)
+# false -> skip the payment check (handy when testing the video part alone)
+video:
+  require-payment: ${REQUIRE_PAYMENT:true}
+
+# Same secret must be used by the gateway and all services
+jwt:
+  secret: ${JWT_SECRET:healthconnect-demo-secret-key-please-change-1234567890}
+  expiration-ms: 86400000

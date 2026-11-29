@@ -1,0 +1,3 @@
+# Production profile (activated by SPRING_PROFILES_ACTIVE=prod). Adds to application.yml, does not replace it.
+server:
+  port: ${PORT:8761}

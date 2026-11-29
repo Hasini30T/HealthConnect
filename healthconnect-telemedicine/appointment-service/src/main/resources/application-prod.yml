@@ -1,0 +1,20 @@
+# Production profile (activated by SPRING_PROFILES_ACTIVE=prod). Adds to application.yml, does not replace it.
+server:
+  port: ${PORT:8083}
+
+spring:
+  datasource:
+    url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/healthconnect_appointment?${DB_PARAMS:sslMode=REQUIRED&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL}              # e.g. http://eureka-server:8761/eureka/  (no localhost)
+  instance:
+    prefer-ip-address: false                  # register the Render private hostname, not a container IP
+    hostname: ${EUREKA_INSTANCE_HOSTNAME}     # = this service's Render name, e.g. patient-service
+
+jwt:
+  secret: ${JWT_SECRET}                        # no default in production: the app refuses to start without it

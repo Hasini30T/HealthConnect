@@ -1,0 +1,15 @@
+# build output / IDE files (not needed inside the image)
+target/
+.settings/
+.classpath
+.project
+.idea/
+.vscode/
+*.iml
+.git/
+.gitignore
+logs/
+*.log
+.DS_Store
+Dockerfile
+.dockerignore
