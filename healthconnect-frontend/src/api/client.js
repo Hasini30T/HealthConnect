@@ -1,7 +1,14 @@
 // All backend calls live in this one file. Every path below matches a controller in the Spring services
 // and goes through the API Gateway (proxied by Vite in development).
 
-const BASE = import.meta.env.VITE_API_URL ?? "";
+// Where the API Gateway lives.
+//  - local dev : leave VITE_API_URL unset -> BASE is "" and Vite's proxy (vite.config.js) forwards /api to localhost:8080
+//  - Vercel    : set VITE_API_URL = public URL of the gateway on Render, e.g. https://api-gateway-xxxx.onrender.com
+// A trailing "/" or a trailing "/api" is removed, so both forms work.
+const BASE = (import.meta.env.VITE_API_URL ?? "")
+  .trim()
+  .replace(/\/+$/, "")
+  .replace(/\/api$/i, "");
 const STORAGE_KEY = "hc_user";
 
 export class ApiError extends Error {
@@ -39,7 +46,14 @@ async function request(method, path, body, { auth = true } = {}) {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError(0, "Cannot reach the server. Is the API Gateway running on port 8080?");
+    // fetch() itself failed: server down / wrong URL / blocked by CORS / mixed content (http backend on https page)
+    let msg = "Cannot reach the server. Is the API Gateway running on port 8080?";
+    if (!import.meta.env.DEV) {
+      msg = BASE
+        ? `Cannot reach the API at ${BASE}. Check the URL, that the gateway is running, and that CORS_ALLOWED_ORIGINS on the gateway includes ${window.location.origin}`
+        : "Backend URL is not configured. Set VITE_API_URL to your API Gateway URL and redeploy.";
+    }
+    throw new ApiError(0, msg);
   }
 
   const text = await res.text();
@@ -58,7 +72,14 @@ async function request(method, path, body, { auth = true } = {}) {
       clearUser();
       window.dispatchEvent(new Event("hc-unauthorized")); // AuthContext logs the user out
     }
-    const fallback = res.status === 401 ? "Session expired. Please login again." : `Request failed (${res.status})`;
+    let fallback = `Request failed (${res.status})`;
+    if (res.status === 401) fallback = "Session expired. Please login again.";
+    // A 404 without a { message } body never came from our services (hosting page or gateway "no route")
+    if (res.status === 404 && !(data && data.message) && !import.meta.env.DEV) {
+      fallback = BASE
+        ? `API route not found at ${BASE}${path}. VITE_API_URL must be the gateway URL only.`
+        : "Backend URL is not configured. Set VITE_API_URL to your API Gateway URL and redeploy.";
+    }
     throw new ApiError(res.status, (data && data.message) || fallback);
   }
   return data;
