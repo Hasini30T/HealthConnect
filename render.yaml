@@ -1,0 +1,147 @@
+# Render Blueprint for the HealthConnect BACKEND (8 services). Repository root = the folder that contains
+# ./healthconnect-telemedicine (this ZIP's layout). Different layout? see README.md section 5.
+#
+# BEFORE creating the Blueprint, create the env group "healthconnect-secrets" in the Render dashboard
+# (Dashboard -> Env Groups) with: JWT_SECRET, DB_HOST, DB_PORT, DB_USERNAME, DB_PASSWORD. See README.md.
+
+envVarGroups:
+  - name: healthconnect-config          # non-secret settings shared by all backend services
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: EUREKA_URL
+        value: http://eureka-server:8761/eureka/
+      - key: DB_PARAMS
+        value: sslMode=REQUIRED&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true
+      - key: JAVA_OPTS
+        value: -XX:+UseSerialGC -XX:MaxRAMPercentage=70 -XX:TieredStopAtLevel=1
+
+services:
+  # ---- private services (reachable only inside Render's private network)
+  - type: pserv
+    name: eureka-server
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerContext: ./healthconnect-telemedicine/eureka-server
+    dockerfilePath: ./healthconnect-telemedicine/eureka-server/Dockerfile
+    envVars:
+      - key: PORT
+        value: "8761"
+      - fromGroup: healthconnect-config
+
+  - type: pserv
+    name: patient-service
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerContext: ./healthconnect-telemedicine/patient-service
+    dockerfilePath: ./healthconnect-telemedicine/patient-service/Dockerfile
+    envVars:
+      - key: PORT
+        value: "8081"
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: patient-service
+      - fromGroup: healthconnect-config
+      - fromGroup: healthconnect-secrets
+
+  - type: pserv
+    name: doctor-service
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerContext: ./healthconnect-telemedicine/doctor-service
+    dockerfilePath: ./healthconnect-telemedicine/doctor-service/Dockerfile
+    envVars:
+      - key: PORT
+        value: "8082"
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: doctor-service
+      - fromGroup: healthconnect-config
+      - fromGroup: healthconnect-secrets
+
+  - type: pserv
+    name: appointment-service
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerContext: ./healthconnect-telemedicine/appointment-service
+    dockerfilePath: ./healthconnect-telemedicine/appointment-service/Dockerfile
+    envVars:
+      - key: PORT
+        value: "8083"
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: appointment-service
+      - fromGroup: healthconnect-config
+      - fromGroup: healthconnect-secrets
+
+  - type: pserv
+    name: prescription-service
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerContext: ./healthconnect-telemedicine/prescription-service
+    dockerfilePath: ./healthconnect-telemedicine/prescription-service/Dockerfile
+    envVars:
+      - key: PORT
+        value: "8084"
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: prescription-service
+      - fromGroup: healthconnect-config
+      - fromGroup: healthconnect-secrets
+
+  - type: pserv
+    name: payment-service
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerContext: ./healthconnect-telemedicine/payment-service
+    dockerfilePath: ./healthconnect-telemedicine/payment-service/Dockerfile
+    envVars:
+      - key: PORT
+        value: "8085"
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: payment-service
+      - fromGroup: healthconnect-config
+      - fromGroup: healthconnect-secrets
+      - key: RAZORPAY_KEY_ID           # optional - leave empty for payment SIMULATION mode
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+
+  - type: pserv
+    name: video-consultation-service
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerContext: ./healthconnect-telemedicine/video-consultation-service
+    dockerfilePath: ./healthconnect-telemedicine/video-consultation-service/Dockerfile
+    envVars:
+      - key: PORT
+        value: "8086"
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: video-consultation-service
+      - fromGroup: healthconnect-config
+      - fromGroup: healthconnect-secrets
+      - key: JITSI_DOMAIN
+        value: meet.jit.si
+      - key: REQUIRE_PAYMENT
+        value: "true"
+
+  # ---- public service (the only backend entry point)
+  - type: web
+    name: api-gateway
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerContext: ./healthconnect-telemedicine/api-gateway
+    dockerfilePath: ./healthconnect-telemedicine/api-gateway/Dockerfile
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: api-gateway
+      - fromGroup: healthconnect-config
+      - fromGroup: healthconnect-secrets
+      - key: CORS_ALLOWED_ORIGINS      # set after the frontend exists, e.g. https://healthconnect-frontend.onrender.com
+        sync: false
